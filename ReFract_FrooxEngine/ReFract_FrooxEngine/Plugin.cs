@@ -23,7 +23,7 @@ public class Plugin : BasePlugin
 {
     internal static new ManualLogSource Log = null!;
     internal static ReFractConfig BoundConfig { get; private set; } = null!;
-    public static Messenger? _messenger;
+    private static Messenger? _messenger;
 
     public static string DynVarKeyString => "Re.Fract_";
     public static string DynVarCamKeyString => "Re.Fract_Camera_";
@@ -47,10 +47,11 @@ public class Plugin : BasePlugin
     {
         try
         {
-            Harmony harmony = new Harmony("dog.glacier.ReFract");
+            Harmony harmony = new("dog.glacier.ReFract");
             harmony.PatchAll();
 
-            Engine.Current.OnShutdownRequest += (string _) => {
+            Engine.Current.OnShutdownRequest += _ =>
+			{
                 Log.LogInfo($"Plugin {PluginMetadata.GUID} is shutting down interprocess");
                 _messenger?.Dispose();
             };
@@ -90,20 +91,21 @@ public class Plugin : BasePlugin
                     return;
 
                 // Get the IField for it
-                IField Value = (IField)field.GetValue(__instance);
+                IField? Value = (IField?)field.GetValue(__instance);
 
                 // Get the handler field for the dynamic variable (the meat of dynvars)
-                var handlerField = t.BaseType.GetField("handler", BindingFlags.Instance | BindingFlags.NonPublic);
+                var handlerField = t.BaseType?.GetField("handler", BindingFlags.Instance | BindingFlags.NonPublic);
 
                 // i'm sorry but i'm doing this with reflection twin
                 var genericType = t.GetGenericArguments()[0];
-                var dynvarCamSetter = typeof(DynamicVariableBase_Patch).GetMethod("DynvarCamSetter").MakeGenericMethod(genericType);
+                var dynvarCamSetter = typeof(DynamicVariableBase_Patch).GetMethod("DynvarCamSetter")?.MakeGenericMethod(genericType);
 
                 // Subscribe to the Changed event on the value field.
                 // I sorely wish I could have just patched the function in the variable space that handles all changes variables send ;_;
-                Value.Changed += (IChangeable c) => {
-                    var handler = handlerField.GetValue(__instance);
-                    dynvarCamSetter.Invoke(null, new object[] { __instance, handler });
+                Value?.Changed += c =>
+				{
+                    var handler = handlerField?.GetValue(__instance);
+                    dynvarCamSetter?.Invoke(null, [__instance, handler]);
                 };
                 //DoDebugLog($"Re:Fract: Found DynamicValueVariable {__instance.Name} ({__instance.WorkerType} @ {__instance.ReferenceID})");
             }
@@ -116,7 +118,7 @@ public class Plugin : BasePlugin
                 if (field == null) return;
                 
                 // Get the actual syncref
-                ISyncRef Reference = (ISyncRef)field.GetValue(__instance);
+                ISyncRef? Reference = (ISyncRef?)field.GetValue(__instance);
                 DynamicReferenceVariable<Camera>? camVar = __instance as DynamicReferenceVariable<Camera>;
                 // Store the name of the variable for later
                 string? CamName = camVar?.VariableName.Value;
@@ -124,7 +126,8 @@ public class Plugin : BasePlugin
                 DoDebugLog($"Re:Fract: {__instance.Name} ({__instance.ReferenceID}) camera name: {CamName} ");
 
                 // I *should* be okay not unsubbing these events since the object they're attached to gets destroyed (and thus the object listening to these events)
-                Reference.Changed += (IChangeable c) => {
+                Reference?.Changed += c =>
+				{
                     string? Name = camVar?.VariableName.Value;
                     SyncRef<Camera>? refVar = c as SyncRef<Camera>;
 
@@ -159,17 +162,17 @@ public class Plugin : BasePlugin
                         Sync<bool> cameraPostProcessActive = refVar.Target.Postprocessing;
 
                         var ev = typeof(SyncElement).GetEvent("Changed", BindingFlags.Public | BindingFlags.Instance);
-                        var fi = typeof(SyncElement).GetField(ev.Name, AccessTools.all);
+                        var fi = typeof(SyncElement).GetField(ev!.Name, AccessTools.all);
 
                         // Make sure we aren't already subscribed so we don't add duplicate subscriptions.
-                        Delegate? del = fi.GetValue(refVar.Target.Slot.ActiveSelf_Field) as Delegate;
+                        Delegate? del = fi?.GetValue(refVar.Target.Slot.ActiveSelf_Field) as Delegate;
                         if (del == null || !del.HasSubscriber(handler))
                         {
                             refVar.Target.Slot.ActiveSelf_Field.Changed += handler;
                             DoDebugLog($"Re:Fract : Camera \"{Name}\" subscribed to slot active state!");
                         }
 
-                        del = fi.GetValue(refVar.Target.Postprocessing) as Delegate;
+                        del = fi?.GetValue(refVar.Target.Postprocessing) as Delegate;
                         if (del == null || !del.HasSubscriber(handler))
                         {
                             refVar.Target.Postprocessing.Changed += handler;
