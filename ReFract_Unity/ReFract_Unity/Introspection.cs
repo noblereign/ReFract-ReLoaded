@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using UnityEngine;
-namespace ReFract.Unity;
+namespace ReFract;
 
 // The things I do to avoid reflection...
 // I'm sorry. - Github Copilot
@@ -9,8 +9,8 @@ public static class Introspection
 {
     public delegate void RefAction<T1, T2>(ref T1 obj, T2 value);
     // Dictionaries to hold the type delegates, makes for easy lookups
-    public static Dictionary<Type, Dictionary<string, RefAction<object, object>>> _cachedSetters = new Dictionary<Type, Dictionary<string, RefAction<object, object>>>();
-    public static Dictionary<Type, Dictionary<string, Action<object, object>>> _cachedPropSetters = new Dictionary<Type, Dictionary<string, Action<object, object>>>();
+    public static Dictionary<Type, Dictionary<string, RefAction<object, object>>> _cachedSetters = [];
+    public static Dictionary<Type, Dictionary<string, Action<object, object>>> _cachedPropSetters = [];
 
     private static void DoDebugLog(string input)
     {
@@ -48,7 +48,7 @@ public static class Introspection
 
             // Add the delegate to the dictionary
             if (!_cachedSetters.ContainsKey(obj))
-                _cachedSetters.Add(obj, new Dictionary<string, RefAction<object, object>>());
+                _cachedSetters.Add(obj, []);
 
             _cachedSetters[obj].Add(fieldName, del);
             DoDebugLog("Introspection : Added delegate to dictionary at " + obj.ToString() + "." + fieldName);
@@ -70,7 +70,7 @@ public static class Introspection
             if (obj == null || propName == null || propName.Length == 0)
                 return null;
 
-            DoDebugLog($"Introspection : Getting property of {obj.ToString()} with name {propName}");
+            DoDebugLog($"Introspection : Getting property of {obj} with name {propName}");
             // Get the target property
             PropertyInfo prop = obj.GetProperty(propName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             DoDebugLog("Introspection : Property is " + (prop == null ? "null" : "not null"));
@@ -87,7 +87,7 @@ public static class Introspection
 
             // Add the delegate to the dictionary
             if (!_cachedPropSetters.ContainsKey(obj))
-                _cachedPropSetters.Add(obj, new Dictionary<string, Action<object, object>>());
+                _cachedPropSetters.Add(obj, []);
 
             _cachedPropSetters[obj].Add(propName, del);
             DoDebugLog("Introspection : Added delegate to dictionary at " + obj.ToString() + "." + propName);
@@ -100,11 +100,13 @@ public static class Introspection
     public static RefAction<object, object> GetDynamicMethod(Type obj, FieldInfo field, Func<Type, FieldInfo, ILGenerator, bool>? ilOverride = null)
     {
         // Create a dynamic method that takes in the target object by reference and accesses a field on it
-        var method = new DynamicMethod("", null, new Type[] { typeof(object).MakeByRefType(), typeof(object) }, true);
+        var method = new DynamicMethod("", null, [typeof(object).MakeByRefType(), typeof(object)], true);
         var il = method.GetILGenerator(256);
         Label typeFailed = il.DefineLabel();
-        Label isInt = il.DefineLabel();
-        Label cont = il.DefineLabel();
+#pragma warning disable IDE0059 // Unnecessary assignment of a value
+		Label isInt = il.DefineLabel();
+#pragma warning restore IDE0059 // Unnecessary assignment of a value
+		Label cont = il.DefineLabel();
         Label enumAccept = il.DefineLabel();
         // The ilOverride will return a bool for if it was successfully able to generate IL or not. If not, it just generates a default accessor
         if (ilOverride == null || !ilOverride(obj, field, il))
@@ -145,7 +147,7 @@ public static class Introspection
             // If the type doesn't match, print out a message and return, doing nothing.
             il.MarkLabel(typeFailed);
             il.Emit(OpCodes.Ldstr, $"[Re:Fract] Introspection : Wrong type for field \"{field.Name}\" which takes \"{field.FieldType}\"");
-            il.Emit(OpCodes.Call, typeof(Debug).GetMethod("LogWarning", new Type[] { typeof(string) }));
+            il.Emit(OpCodes.Call, typeof(Debug).GetMethod("LogWarning", [typeof(string)]));
             il.Emit(OpCodes.Ret);
             DoDebugLog("Introspection : Generated dynamic method with default IL");
         }
@@ -164,7 +166,7 @@ public static class Introspection
         if (method == null)
             return null;
 
-        var del = new DynamicMethod("", null, new Type[] { typeof(object), typeof(object) }, true);
+        var del = new DynamicMethod("", null, [typeof(object), typeof(object)], true);
         var il = del.GetILGenerator(256);
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Castclass, obj);

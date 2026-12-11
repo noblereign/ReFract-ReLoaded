@@ -1,4 +1,6 @@
-﻿using AmplifyOcclusion;
+﻿#nullable disable
+
+using AmplifyOcclusion;
 using BepInEx;
 using HarmonyLib;
 using InterprocessLib;
@@ -12,7 +14,7 @@ using System.Reflection.Emit;
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
 
-namespace ReFract.Unity;
+namespace ReFract;
 
 /// <summary>
 /// This component is added to every camera managed by Re:Fract.
@@ -43,12 +45,12 @@ public class Plugin : BaseUnityPlugin
 {
     internal static ReFractConfig BoundConfig { get; private set; } = null!;
     private Messenger _msg;
-    private static readonly Dictionary<int, List<UnityEngine.Camera>> _cameraCache = new();
-    private static readonly Dictionary<int, bool> _removeAlphaCameras = new();
+    private static readonly Dictionary<int, List<UnityEngine.Camera>> _cameraCache = [];
+    private static readonly Dictionary<int, bool> _removeAlphaCameras = [];
     private readonly ConcurrentQueue<Action> _mainThreadQueue = new();
     
-    public static Dictionary<string, Type> TypeLookups = new Dictionary<string, Type>
-    {
+    public static Dictionary<string, Type> TypeLookups = new()
+	{
         { "AmbientOcclusion", typeof(AmbientOcclusion) },
         { "AutoExposure", typeof(AutoExposure) },
         { "Bloom", typeof(Bloom) },
@@ -89,7 +91,7 @@ public class Plugin : BaseUnityPlugin
 		};
 
 		Debug.Log($"[Re:Fract] Running harmony patches!");
-        Harmony harmony = new Harmony("dog.glacier.ReFractUnity");
+        Harmony harmony = new("dog.glacier.ReFractUnity");
         harmony.PatchAll();
     }
 
@@ -113,7 +115,7 @@ public class Plugin : BaseUnityPlugin
 	[HarmonyPatch(typeof(TextureDisplayBlitter), "Blit", MethodType.Enumerator)]
 	public static class TextureDisplayBlitter_Blit_Patch
 	{
-		private static readonly List<WeakReference<Material>> _trackedMaterials = new();
+		private static readonly List<WeakReference<Material>> _trackedMaterials = [];
 
 		public static void UpdateAllMaterials()
 		{
@@ -142,7 +144,7 @@ public class Plugin : BaseUnityPlugin
 			bool removeAlpha = Plugin.BoundConfig.ignoreTransparencyOnBlit.Value;
 			Shader actualShader = removeAlpha ? Shader.Find("Unlit/Texture") : originalShader;
 
-			Material mat = new Material(actualShader);
+			Material mat = new(actualShader);
 			_trackedMaterials.Add(new WeakReference<Material>(mat));
 			return mat;
 		}
@@ -150,7 +152,7 @@ public class Plugin : BaseUnityPlugin
 		[HarmonyTranspiler]
 		public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
-			var matConstructor = AccessTools.Constructor(typeof(Material), new[] { typeof(Shader) });
+			var matConstructor = AccessTools.Constructor(typeof(Material), [typeof(Shader)]);
 			var replacementMethod = AccessTools.Method(typeof(TextureDisplayBlitter_Blit_Patch), nameof(CreateTrackedMaterial));
 
 			bool patched = false;
@@ -183,8 +185,8 @@ public class Plugin : BaseUnityPlugin
         // Note: This method of finding the source camera is shared between Prefix and Postfix.
         private static Camera FindSourceCamera(CameraRenderTask task)
         {
-            Vector3 taskPos = new Vector3(task.position.x, task.position.y, task.position.z);
-            Quaternion taskRot = new Quaternion(task.rotation.x, task.rotation.y, task.rotation.z, task.rotation.w);
+            Vector3 taskPos = new(task.position.x, task.position.y, task.position.z);
+            Quaternion taskRot = new(task.rotation.x, task.rotation.y, task.rotation.z, task.rotation.w);
             Camera sourceCam = null;
             float minDistance = float.MaxValue;
 
@@ -284,7 +286,7 @@ public class Plugin : BaseUnityPlugin
 
             var rootVolume = captureCam.gameObject.GetComponent<PostProcessVolume>();
             var childTransform = captureCam.transform.Find("ReFract_Volume");
-            var childVolume = childTransform != null ? childTransform.GetComponent<PostProcessVolume>() : null;
+            var childVolume = childTransform?.GetComponent<PostProcessVolume>();
 
             if (sourceCam != null)
             {
@@ -418,12 +420,14 @@ public class Plugin : BaseUnityPlugin
     }
 
     // god this feels so scuffed to me 😭
-    [HarmonyPatch(typeof(CameraPostprocessingManager), "UpdatePostProcessing", new Type[] { typeof(bool), typeof(bool), typeof(bool) })]
+    [HarmonyPatch(typeof(CameraPostprocessingManager), "UpdatePostProcessing", [typeof(bool), typeof(bool), typeof(bool)])]
     public static class CameraPostProcessingManager_UpdatePostProcessing_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(CameraPostprocessingManager __instance, bool enabled, bool motionBlur, bool screenspaceReflections)
-        {
+#pragma warning disable IDE0060 // Remove unused parameter
+		public static void Postfix(CameraPostprocessingManager __instance, bool enabled, bool motionBlur, bool screenspaceReflections)
+#pragma warning restore IDE0060 // Remove unused parameter
+		{
             lastCameraPair.Capture.TryGetTarget(out Camera captureCam);
             lastCameraPair.Source.TryGetTarget(out Camera sourceCam);
 
@@ -575,13 +579,8 @@ public class Plugin : BaseUnityPlugin
 
     private void EnsurePostProcessVolume(Camera camera)
     {
-        var tracker = camera.gameObject.GetComponent<ReFractVolumeTracker>();
-        if (tracker == null)
-        {
-            tracker = camera.gameObject.AddComponent<ReFractVolumeTracker>();
-        }
-        
-        int ignoreRaycastLayer = LayerMask.NameToLayer("Ignore Raycast");
+		var tracker = camera.gameObject.GetComponent<ReFractVolumeTracker>() ?? camera.gameObject.AddComponent<ReFractVolumeTracker>();
+		int ignoreRaycastLayer = LayerMask.NameToLayer("Ignore Raycast");
 
         var layer = camera.gameObject.GetComponent<PostProcessLayer>();
         if (layer != null)
@@ -603,7 +602,7 @@ public class Plugin : BaseUnityPlugin
         Transform child = camera.transform.Find("ReFract_Volume");
         if (child == null)
         {
-            GameObject go = new GameObject("ReFract_Volume");
+            GameObject go = new("ReFract_Volume");
             go.transform.SetParent(camera.transform, false);
             go.layer = ignoreRaycastLayer;
             child = go.transform;
@@ -690,8 +689,7 @@ public class Plugin : BaseUnityPlugin
                         break;
                     }
                 }
-                if (target == null)
-                    target = volume.profile.AddSettings(type);
+                target ??= volume.profile.AddSettings(type);
             }
         }
         else
@@ -803,32 +801,24 @@ public class Plugin : BaseUnityPlugin
 
     private static object GetValueFromCommand(ReFractCommand command)
     {
-        switch (command.ValueType)
-        {
-            case ReFractCommandValueType.Int:
-                return command.IntValue;
-            case ReFractCommandValueType.Float:
-                return command.FloatValue;
-            case ReFractCommandValueType.Bool:
-                return command.BoolValue;
-            case ReFractCommandValueType.Color:
-                return new Color(command.ColorValue.r, command.ColorValue.g, command.ColorValue.b, command.ColorValue.a);
-            case ReFractCommandValueType.Vector2:
-                return new Vector2(command.Vector2Value.x, command.Vector2Value.y);
-            case ReFractCommandValueType.Vector4:
-                return new Vector4(command.Vector4Value.x, command.Vector4Value.y, command.Vector4Value.z, command.Vector4Value.w);
-            case ReFractCommandValueType.String:
-                return command.StringValue;
-            default:
-                throw new ArgumentOutOfRangeException();
-        }
-    }
+		return command.ValueType switch
+		{
+			ReFractCommandValueType.Int => command.IntValue,
+			ReFractCommandValueType.Float => command.FloatValue,
+			ReFractCommandValueType.Bool => command.BoolValue,
+			ReFractCommandValueType.Color => new Color(command.ColorValue.r, command.ColorValue.g, command.ColorValue.b, command.ColorValue.a),
+			ReFractCommandValueType.Vector2 => new Vector2(command.Vector2Value.x, command.Vector2Value.y),
+			ReFractCommandValueType.Vector4 => new Vector4(command.Vector4Value.x, command.Vector4Value.y, command.Vector4Value.z, command.Vector4Value.w),
+			ReFractCommandValueType.String => command.StringValue,
+			_ => throw new ArgumentOutOfRangeException(),
+		};
+	}
 
     private static List<UnityEngine.Camera> FindCamerasRenderingTo(RenderTexture target)
     {
         DoDebugLog($"[Re:Fract] Searching for RenderTexture {(target ? target.name : "NULL TARGET")} @ {(target ? target.GetInstanceID() : "N/A")}");
         Camera[] allCameras = FindObjectsOfType<Camera>();
-        List<UnityEngine.Camera> foundCameras = new List<UnityEngine.Camera>();
+        List<UnityEngine.Camera> foundCameras = [];
 
         foreach (Camera cam in allCameras)
         {
