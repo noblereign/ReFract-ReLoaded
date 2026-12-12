@@ -17,19 +17,19 @@ namespace ReFract.Shared
     public struct ReFractColor
     {
         public float r, g, b, a;
-        public override string ToString() => $"({r}, {g}, {b}, {a})";
+        public override readonly string ToString() => $"({r}, {g}, {b}, {a})";
     }
 
     public struct ReFractVector2
     {
         public float x, y;
-        public override string ToString() => $"({x}, {y})";
+        public override readonly string ToString() => $"({x}, {y})";
     }
 
     public struct ReFractVector4
     {
         public float x, y, z, w;
-        public override string ToString() => $"({x}, {y}, {z}, {w})";
+        public override readonly string ToString() => $"({x}, {y}, {z}, {w})";
     }
 
     public class ReFractCommand : RendererCommand

@@ -43,8 +43,8 @@ class ReFractConfig
         // Find the private property `OrphanedEntries` from the type `ConfigFile` //
         PropertyInfo orphanedEntriesProp = AccessTools.Property(typeof(ConfigFile), "OrphanedEntries");
         // And get the value of that property from our ConfigFile instance //
-        var orphanedEntries = (Dictionary<ConfigDefinition, string>)orphanedEntriesProp.GetValue(cfg);
+        var orphanedEntries = (Dictionary<ConfigDefinition, string>?)orphanedEntriesProp.GetValue(cfg);
         // And finally, clear the `OrphanedEntries` dictionary //
-        orphanedEntries.Clear();
+        orphanedEntries?.Clear();
     }
 }

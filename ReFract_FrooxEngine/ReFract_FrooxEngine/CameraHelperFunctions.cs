@@ -8,8 +8,8 @@ namespace ReFract
 {
     public static class CameraHelperFunctions
     {
-        private static readonly FieldInfo _dynamicValuesField = typeof(DynamicVariableSpace).GetField("_dynamicValues", BindingFlags.Instance | BindingFlags.NonPublic);
-        private static readonly FieldInfo _handlerField = typeof(DynamicReferenceVariable<Camera>).BaseType.GetField("handler", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo? _dynamicValuesField = typeof(DynamicVariableSpace).GetField("_dynamicValues", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo? _handlerField = typeof(DynamicReferenceVariable<Camera>).BaseType?.GetField("handler", BindingFlags.Instance | BindingFlags.NonPublic);
 
         public static void SetCameraVariable<T>(DynamicVariableSpace space, string camName, string componentName, string paramName, T value)
         {
@@ -37,7 +37,7 @@ namespace ReFract
                 return;
             }
 
-            var assetId = renderTexture.Asset.AssetId;
+			int assetId = renderTexture.Asset.AssetId;
             if (assetId == 0)
             {
                 Plugin.Log.LogWarning($"Re:Fract: Asset ID for render texture of camera {camName} is 0");
@@ -116,7 +116,7 @@ namespace ReFract
                 return;
             }
 
-            var assetId = renderTexture.Asset.AssetId;
+			int assetId = renderTexture.Asset.AssetId;
             if (assetId == 0)
             {
                 Plugin.Log.LogWarning($"Re:Fract: Asset ID for render texture of camera {camName} is 0");
@@ -140,14 +140,14 @@ namespace ReFract
             if (_dynamicValuesField == null) return;
             if (_dynamicValuesField.GetValue(space) is not System.Collections.IDictionary spaceDict) return;
 
-            foreach (var key in spaceDict.Keys)
+            foreach (object? key in spaceDict.Keys)
             {
-                var keyName = key.GetType().GetField("name")?.GetValue(key) as string;
+				string? keyName = key.GetType().GetField("name")?.GetValue(key) as string;
                 if (string.IsNullOrEmpty(keyName)) continue;
 
                 if (keyName.StartsWith(Plugin.DynVarCamKeyString))
                 {
-                    string camName = keyName.Substring(Plugin.DynVarCamKeyString.Length);
+                    string camName = keyName[Plugin.DynVarCamKeyString.Length..];
                     SetRemoveAlpha(space, camName, enabled);
                 }
             }
@@ -175,12 +175,11 @@ namespace ReFract
             if (_dynamicValuesField.GetValue(handler.CurrentSpace) is not System.Collections.IDictionary spaceDict) return;
 
             // Iterate over all the dynamic variables and re-apply the ones for our camera
-            foreach (var key in spaceDict.Keys)
+            foreach (object? key in spaceDict.Keys)
             {
-                var keyName = key.GetType().GetField("name")?.GetValue(key) as string;
-                if (keyName == null) continue;
+				if (key.GetType().GetField("name")?.GetValue(key) is not string keyName) continue;
 
-                string[] stringTokens = keyName.Split('_');
+				string[] stringTokens = keyName.Split('_');
 
                 if (splitName.Length == 3 && splitName[0] == "Re.Fract" && splitName[1] == "Camera")
                 {
@@ -189,7 +188,7 @@ namespace ReFract
                     // Check for standard component setting
                     if (stringTokens.Length == 4 && stringTokens[0] == "Re.Fract" && stringTokens[1] == camName)
                     {
-                        var value = spaceDict[key]?.GetType().GetProperty("Value")?.GetValue(spaceDict[key]);
+						object? value = spaceDict[key]?.GetType().GetProperty("Value")?.GetValue(spaceDict[key]);
                         if (value == null) continue;
 
                         Plugin.Log.LogDebug($"Re:Fract: Refreshing '{keyName}' for camera '{camName}'");
@@ -198,12 +197,12 @@ namespace ReFract
                         if (method == null) continue;
 
                         var genericMethod = method.MakeGenericMethod(value.GetType());
-                        genericMethod.Invoke(null, new object[] { handler.CurrentSpace, camName, stringTokens[2], stringTokens[3], value });
+                        genericMethod.Invoke(null, [handler.CurrentSpace, camName, stringTokens[2], stringTokens[3], value]);
                     }
                     // Check for RemoveAlpha setting
                     else if (stringTokens.Length == 3 && stringTokens[0] == "Re.Fract" && stringTokens[1] == camName && stringTokens[2] == "RemoveAlpha")
                     {
-                        var value = spaceDict[key]?.GetType().GetProperty("Value")?.GetValue(spaceDict[key]);
+						object? value = spaceDict[key]?.GetType().GetProperty("Value")?.GetValue(spaceDict[key]);
                         if (value is bool enabled)
                         {
                             Plugin.Log.LogDebug($"Re:Fract: Refreshing 'RemoveAlpha' for camera '{camName}'");
@@ -213,7 +212,7 @@ namespace ReFract
                     // Check for Global RemoveAlpha setting
                     else if (stringTokens.Length == 2 && stringTokens[0] == "Re.Fract" && stringTokens[1] == "RemoveAlpha")
                     {
-                        var value = spaceDict[key]?.GetType().GetProperty("Value")?.GetValue(spaceDict[key]);
+						object? value = spaceDict[key]?.GetType().GetProperty("Value")?.GetValue(spaceDict[key]);
                         if (value is bool enabled)
                         {
                             Plugin.Log.LogDebug($"Re:Fract: Refreshing global 'RemoveAlpha' for camera '{camName}'");

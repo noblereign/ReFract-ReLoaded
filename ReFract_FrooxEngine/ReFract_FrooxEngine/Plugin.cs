@@ -23,9 +23,11 @@ public class Plugin : BasePlugin
 {
     internal static new ManualLogSource Log = null!;
     internal static ReFractConfig BoundConfig { get; private set; } = null!;
-    private static Messenger? _messenger;
+#pragma warning disable CA2211 // Non-constant fields should not be visible
+	public static Messenger? _messenger;
+#pragma warning restore CA2211 // Non-constant fields should not be visible
 
-    public static string DynVarKeyString => "Re.Fract_";
+	public static string DynVarKeyString => "Re.Fract_";
     public static string DynVarCamKeyString => "Re.Fract_Camera_";
     public static string ReFractTag => "Re:FractCameraSpace";
 
@@ -104,7 +106,7 @@ public class Plugin : BasePlugin
                 // I sorely wish I could have just patched the function in the variable space that handles all changes variables send ;_;
                 Value?.Changed += c =>
 				{
-                    var handler = handlerField?.GetValue(__instance);
+					object? handler = handlerField?.GetValue(__instance);
                     dynvarCamSetter?.Invoke(null, [__instance, handler]);
                 };
                 //DoDebugLog($"Re:Fract: Found DynamicValueVariable {__instance.Name} ({__instance.WorkerType} @ {__instance.ReferenceID})");
