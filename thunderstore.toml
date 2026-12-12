@@ -26,22 +26,22 @@ outdir = "./build"
 
 # Copy the compiled DLL to the plugins folder in the mod package
 [[build.copy]]
-source = "./ReFract.FrooxEngine/ReFract.FrooxEngine/bin/Release/ReFract.FrooxEngine.dll"
+source = "./ReFract_FrooxEngine/ReFract_FrooxEngine/bin/Release/ReFract.FrooxEngine.dll"
 target = "plugins/ReFract.FrooxEngine/"
 
 # Include the PDB file for better debugging support
 [[build.copy]]
-source = "./ReFract.FrooxEngine/ReFract.FrooxEngine/bin/Release/ReFract.FrooxEngine.pdb"
+source = "./ReFract_FrooxEngine/ReFract_FrooxEngine/bin/Release/ReFract.rooxEngine.pdb"
 target = "plugins/ReFract.FrooxEngine/"
 
 # Copy the compiled DLL to the plugins folder in the mod package
 [[build.copy]]
-source = "./ReFract.Unity/ReFract.Unity/bin/Release/ReFract.Unity.dll"
+source = "./ReFract_Unity/ReFract_Unity/bin/Release/ReFract.Unity.dll"
 target = "Renderer/BepInEx/plugins/ReFract.Unity/"
 
 # Include the PDB file for better debugging support
 [[build.copy]]
-source = "./ReFract.Unity/ReFract.Unity/bin/Release/ReFract.Unity.pdb"
+source = "./ReFract_Unity/ReFract_Unity/bin/Release/ReFract.Unity.pdb"
 target = "Renderer/BepInEx/plugins/ReFract.Unity/"
 
 
