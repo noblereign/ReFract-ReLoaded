@@ -73,7 +73,7 @@ public class Plugin : BaseUnityPlugin
         Debug.Log($"[Re:Fract] Binding configs");
         BoundConfig = new ReFractConfig(base.Config);
         Debug.Log($"[Re:Fract] Setting up interprocess");
-        _msg = new Messenger("dog.glacier.ReFract", false, "dog.glacier.ReFract");
+        _msg = new Messenger("dog.glacier.ReFract");
         _msg.ReceiveObject<ReFractCommand>("SetVariable", HandleSetVariable);
         _msg.SyncConfigEntry(BoundConfig.debugLogging);
 		_msg.SyncConfigEntry(BoundConfig.forceRemoveAlpha);

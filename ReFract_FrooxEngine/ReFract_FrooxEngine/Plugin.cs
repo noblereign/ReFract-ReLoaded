@@ -38,7 +38,7 @@ public class Plugin : BasePlugin
         Log.LogInfo($"Plugin {PluginMetadata.GUID} is binding configs");
         BoundConfig = new ReFractConfig(base.Config);
         Log.LogInfo($"Plugin {PluginMetadata.GUID} is preparing interprocess");
-        _messenger = new Messenger("dog.glacier.ReFract", true, "dog.glacier.ReFract");
+        _messenger = new Messenger("dog.glacier.ReFract");
         _messenger.SyncConfigEntry(BoundConfig.debugLogging);
 		_messenger.SyncConfigEntry(BoundConfig.forceRemoveAlpha);
 		_messenger.SyncConfigEntry(BoundConfig.ignoreTransparencyOnBlit);
